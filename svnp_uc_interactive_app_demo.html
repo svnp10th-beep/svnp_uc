@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>svnp_uc — Interactive Prototype Demo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            'phone': '0 30px 80px -15px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255,255,255,0.08)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: radial-gradient(circle at top left, #1e293b 0%, #0f172a 45%, #020617 100%);
+      color: #f8fafc;
+      margin: 0;
+      min-height: 100vh;
+    }
+
+    /* Custom subtle scrollbars for phone viewport */
+    .phone-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .phone-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .phone-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
+    .phone-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+
+    /* Animations */
+    @keyframes slideUpOverlay {
+      from {
+        transform: translateY(100%);
+        opacity: 0.6;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+    .animate-slide-up {
+      animation: slideUpOverlay 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes slideInRight {
+      from {
+        transform: translateX(24px);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+    .animate-slide-right {
+      animation: slideInRight 0.22s ease-out forwards;
+    }
+
+    @keyframes fadeInScale {
+      from {
+        transform: scale(0.96);
+        opacity: 0;
+      }
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+    .animate-fade-scale {
+      animation: fadeInScale 0.18s ease-out forwards;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.85; }
+      70% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+    .pulse-ring::before {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      border-radius: 999px;
+      border: 2px solid currentColor;
+      animation: pulseRing 1.6s infinite ease-out;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Subtle chat wallpaper pattern */
+    .chat-bg-light {
+      background-color: #f1f5f9;
+      background-image: radial-gradient(rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+    .chat-bg-dark {
+      background-color: #0b1120;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+  </style>
+</head>
+<body class="flex flex-col lg:flex-row items-center justify-center min-h-screen p-4 sm:p-6 lg:p-10 gap-8 lg:gap-12 overflow-x-hidden">
+
+  <!-- Desktop Showcase Sidebar / Feature Guide -->
+  <aside class="w-full max-w-md lg:w-96 flex flex-col gap-5 text-slate-200">
+    <div>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold tracking-wide uppercase mb-3">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        Interactive Prototype
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+        svnp_<span class="text-emerald-400">uc</span>
+      </h1>
+      <p class="mt-2 text-sm text-slate-300 leading-relaxed">
+        One unified mobile hub combining <span class="text-emerald-300 font-medium">infinite messaging</span>, <span class="text-sky-300 font-medium">caller ID & spam blocking</span>, and <span class="text-amber-300 font-medium">contact-linked notes</span>.
+      </p>
+    </div>
+
+    <!-- Feature Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
+      <button onclick="switchTab('chats')" class="text-left p-3.5 rounded-2xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 transition group">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+            </span>
+            <span class="font-semibold text-sm text-white group-hover:text-emerald-300 transition">1. Infinite Chats</span>
+          </div>
+          <span class="text-[11px] text-slate-400">Try scrolling up →</span>
+        </div>
+        <p class="mt-2 text-xs text-slate-400 leading-relaxed">
+          Cursor-paginated history loads older batches endlessly on scroll. Long messages collapse with "Read more".
+        </p>
+      </button>
+
+      <button onclick="switchTab('calls')" class="text-left p-3.5 rounded-2xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 transition group">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+            </span>
+            <span class="font-semibold text-sm text-white group-hover:text-sky-300 transition">2. Caller ID & Spam</span>
+          </div>
+          <span class="text-[11px] text-slate-400">Simulate call →</span>
+        </div>
+        <p class="mt-2 text-xs text-slate-400 leading-relaxed">
+          Trigger an Android-style overlay with spam score meter, carrier lookup, and one-tap block or memo.
+        </p>
+      </button>
+
+      <button onclick="switchTab('notes')" class="text-left p-3.5 rounded-2xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 transition group">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            </span>
+            <span class="font-semibold text-sm text-white group-hover:text-amber-300 transition">3. Contact Notepad</span>
+          </div>
+          <span class="text-[11px] text-slate-400">Link to contacts →</span>
+        </div>
+        <p class="mt-2 text-xs text-slate-400 leading-relaxed">
+          Search, filter, create, edit, and jump straight from a note card to that contact's chat thread.
+        </p>
+      </button>
+    </div>
+
+    <!-- Quick Actions Bar on Desktop -->
+    <div class="flex flex-wrap items-center gap-2.5 pt-1">
+      <button onclick="openCallPicker()" class="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-rose-200 text-xs font-semibold transition flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+        Simulate Incoming Call
+      </button>
+      <button onclick="toggleAppTheme()" id="desktopThemeBtn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-slate-200 text-xs font-semibold transition flex items-center gap-1.5">
+        <span>🌙</span>
+        Toggle Phone Dark Mode
+      </button>
+    </div>
+
+    <div class="text-[11px] text-slate-500 leading-relaxed hidden lg:block">
+      100% client-side interactive prototype using mock Indian contacts (+91). All edits, messages, blocked numbers, and notes update live in session memory.
+    </div>
+  </aside>
+
+  <!-- Realistic Mobile Phone Frame -->
+  <main class="relative w-full max-w-[400px] h-[790px] max-h-[90vh] bg-slate-950 rounded-[44px] p-[11px] shadow-phone border border-slate-700/70 flex flex-col shrink-0">
+
+    <!-- Side hardware buttons (decorative) -->
+    <div class="hidden sm:block absolute -left-[3px] top-28 w-[3px] h-10 bg-slate-700 rounded-l"></div>
+    <div class="hidden sm:block absolute -left-[3px] top-44 w-[3px] h-14 bg-slate-700 rounded-l"></div>
+    <div class="hidden sm:block absolute -right-[3px] top-36 w-[3px] h-16 bg-slate-700 rounded-r"></div>
+
+    <!-- Inner Phone Screen Container -->
+    <div id="phoneApp" class="relative w-full h-full rounded-[34px] overflow-hidden flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
+
+      <!-- Android-style Status Bar -->
+      <header class="relative z-20 flex items-center justify-between px-6 pt-3 pb-2 text-[11px] font-semibold bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800/80 select-none">
+        <span id="statusTime">14:14</span>
+        <!-- Punch-hole camera notch -->
+        <div class="w-4 h-4 rounded-full bg-slate-950 ring-2 ring-slate-800/60 flex items-center justify-center">
+          <div class="w-1.5 h-1.5 rounded-full bg-slate-800"></div>
+        </div>
+        <div class="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
+          <!-- 5G / Signal -->
+          <span class="text-[10px] font-bold">5G</span>
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.4 16.4 10.6 16 12 16s2.6.4 3.5 1.1l1.4-1.4C15.6 14.6 13.9 14 12 14s-3.6.6-4.9 1.7zm-2.8-2.8l1.4 1.4C7.3 13 9.5 12 12 12s4.7 1 6.3 2.3l1.4-1.4C17.7 11.1 15 10 12 10s-5.7 1.1-7.7 2.9z"/></svg>
+          <!-- Battery -->
+          <div class="flex items-center">
+            <div class="w-5 h-2.5 border border-current rounded-[3px] p-[1px] flex items-center">
+              <div class="w-3.5 h-full bg-emerald-500 rounded-[1px]"></div>
+            </div>
+            <div class="w-[2px] h-1 bg-current rounded-r"></div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Screen Viewport -->
+      <div class="relative flex-1 overflow-hidden flex flex-col">
+
+        <!-- ==================== TAB 1: CHATS ==================== -->
+        <section id="tab-chats" class="flex-1 flex flex-col overflow-hidden">
+          <!-- Chats Top Bar -->
+          <div class="px-4 pt-3 pb-2.5 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800/80">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5">
+                  svnp_uc
+                  <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">CHATS</span>
+                </h2>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="openCallPicker()" title="Simulate Incoming Call" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sky-600 dark:text-sky-400 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                </button>
+                <button onclick="toggleAppTheme()" title="Toggle Light/Dark" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
+                  <span id="mobileThemeIcon" class="text-xs leading-none block">🌙</span>
+                </button>
+              </div>
+            </div>
+            <!-- Search Chats -->
+            <div class="mt-2.5 relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
+              <input id="chatSearchInput" oninput="renderChatList()" type="text" placeholder="Search badges, numbers, or spam flags..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+            </div>
+
+            <!-- Dynamic Badge Filter Strip + Add Badge Button -->
+            <div id="badgeFilterBar" class="mt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+          </div>
+
+          <!-- Chat Conversations List -->
+          <div id="chatListContainer" class="flex-1 overflow-y-auto phone-scroll divide-y divide-slate-100 dark:divide-slate-800/70 bg-white dark:bg-slate-950"></div>
+        </section>
+
+        <!-- ==================== CHAT THREAD VIEW (OVERLAID) ==================== -->
+        <section id="chatThreadView" class="hidden absolute inset-0 z-30 flex flex-col bg-slate-100 dark:bg-slate-950 animate-slide-right">
+          <!-- Thread Header -->
+          <div class="px-2.5 py-2.5 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800 flex items-center gap-2 shrink-0">
+            <button onclick="closeChatThread()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <div id="threadAvatar" class="w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-xs shrink-0"></div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <h3 id="threadName" class="text-sm font-bold truncate text-slate-900 dark:text-white"></h3>
+                <span id="threadBadge"></span>
+              </div>
+              <p id="threadPhone" class="text-[11px] text-slate-500 dark:text-slate-400 truncate"></p>
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="simulateCallForActiveChat()" title="Simulate Call" class="p-2 rounded-xl bg-sky-50 hover:bg-sky-100 dark:bg-sky-500/15 dark:hover:bg-sky-500/25 text-sky-600 dark:text-sky-400 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+              </button>
+              <button onclick="openContactNotesFromChat()" title="Contact Notes" class="relative p-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                <span id="threadNoteDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white dark:ring-slate-900"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Spam warning banner inside thread (shown if spam contact) -->
+          <div id="threadSpamBanner" class="hidden px-3.5 py-2 bg-rose-500/10 border-b border-rose-500/20 flex items-center justify-between gap-2 text-[11px] text-rose-700 dark:text-rose-300">
+            <span class="font-medium truncate">⚠️ Flagged by 1,240+ users as Spam / Phishing</span>
+            <button onclick="blockActiveChat()" class="px-2 py-1 rounded-lg bg-rose-600 text-white font-semibold shrink-0 hover:bg-rose-700 transition">Block</button>
+          </div>
+
+          <!-- Send Mode Selector Bar (1:1 vs 1:all) -->
+          <div class="px-3 py-2 bg-slate-50 dark:bg-slate-900/90 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+            <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">Send message to:</span>
+            <div class="inline-flex items-center p-0.5 rounded-xl bg-slate-200/80 dark:bg-slate-800 border border-slate-300/60 dark:border-slate-700/70">
+              <button type="button" id="sendMode1to1" onclick="setSendMode('1:1')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition bg-emerald-600 text-white shadow-sm">
+                1:1
+              </button>
+              <button type="button" id="sendMode1toAll" onclick="setSendMode('1:all')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+                1:all
+              </button>
+            </div>
+          </div>
+
+          <!-- Broadcast Mode Indicator Banner -->
+          <div id="broadcastModeBanner" class="hidden px-3.5 py-1.5 bg-amber-500/15 border-b border-amber-500/25 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300 shrink-0">
+            <span>📢</span>
+            <span>Broadcast mode: Message will be sent to all contacts</span>
+          </div>
+
+          <!-- Infinite Scroll Messages Area -->
+          <div id="messagesScrollArea" class="flex-1 overflow-y-auto phone-scroll px-3 py-3 space-y-2 chat-bg-light dark:chat-bg-dark">
+            <!-- Infinite Pagination Loader -->
+            <div id="paginationLoader" class="hidden py-2 flex items-center justify-center">
+              <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/95 dark:bg-slate-800/95 shadow-sm border border-slate-200 dark:border-slate-700 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                <span class="w-3 h-3 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin"></span>
+                Loading older messages (cursor pagination)...
+              </div>
+            </div>
+            <!-- Scroll Hint Pill -->
+            <div class="flex justify-center pb-1">
+              <span id="historyCounterPill" class="px-2.5 py-1 rounded-full bg-slate-900/5 dark:bg-slate-800/80 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                Scroll up to load infinite history ↑
+              </span>
+            </div>
+            <!-- Messages container -->
+            <div id="messagesList" class="flex flex-col gap-2"></div>
+          </div>
+
+          <!-- Live Message Composer -->
+          <form onsubmit="handleSendMessage(event)" class="px-2.5 py-2.5 bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-800 flex items-end gap-2 shrink-0">
+            <div class="flex-1 flex items-center bg-slate-100 dark:bg-slate-800 rounded-2xl px-3 py-2 border border-transparent focus-within:border-emerald-500/40 focus-within:bg-white dark:focus-within:bg-slate-800 transition">
+              <input id="messageInput" type="text" autocomplete="off" placeholder="Message (no length limit)..." class="w-full bg-transparent text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none" />
+            </div>
+            <button type="submit" class="w-9 h-9 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-sm transition active:scale-95">
+              <svg class="w-4 h-4 translate-x-[1px]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            </button>
+          </form>
+        </section>
+
+        <!-- ==================== TAB 2: CALLS (CALLER ID) ==================== -->
+        <section id="tab-calls" class="hidden flex-1 flex flex-col overflow-hidden">
+          <div class="px-4 pt-3 pb-3 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5">
+                Caller ID
+                <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-sky-500/15 text-sky-600 dark:text-sky-400">SHIELD</span>
+              </h2>
+              <button onclick="openCallPicker()" class="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold shadow-sm transition flex items-center gap-1 active:scale-95">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                Simulate Call
+              </button>
+            </div>
+
+            <!-- Reverse Number Lookup Bar -->
+            <div class="mt-2.5 relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
+              <input id="lookupSearchInput" oninput="renderCallLookup()" type="text" placeholder="Reverse lookup number or name..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40" />
+            </div>
+
+            <!-- Dynamic Lookup Result Card -->
+            <div id="lookupResultBox" class="hidden mt-2.5 p-2.5 rounded-xl border border-sky-200 dark:border-sky-800/70 bg-sky-50/70 dark:bg-sky-950/40"></div>
+          </div>
+
+          <!-- Stats Strip -->
+          <div class="px-4 py-2 bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200/70 dark:border-slate-800/80 flex items-center justify-between text-[11px]">
+            <span class="text-slate-500 dark:text-slate-400 font-medium">Protection Active</span>
+            <span id="blockedCountLabel" class="font-semibold text-rose-600 dark:text-rose-400">1 spam blocked</span>
+          </div>
+
+          <!-- Recent Call Log -->
+          <div id="callLogContainer" class="flex-1 overflow-y-auto phone-scroll divide-y divide-slate-100 dark:divide-slate-800/70 bg-white dark:bg-slate-950"></div>
+        </section>
+
+        <!-- ==================== TAB 3: NOTES (NOTEPAD) ==================== -->
+        <section id="tab-notes" class="hidden relative flex-1 flex flex-col overflow-hidden">
+          <div class="px-4 pt-3 pb-2.5 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5">
+                Notepad
+                <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400">MEMOS</span>
+              </h2>
+              <span id="notesCountBadge" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">0 notes</span>
+            </div>
+
+            <!-- Search Notes -->
+            <div class="mt-2.5 relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
+              <input id="noteSearchInput" oninput="renderNotesList()" type="text" placeholder="Search memos or linked contacts..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+            </div>
+
+            <!-- Filter Chips -->
+            <div id="noteFilterChips" class="mt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <button data-filter="All" onclick="setNoteFilter('All')" class="note-chip px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition bg-amber-500 text-white">All</button>
+              <button data-filter="Linked" onclick="setNoteFilter('Linked')" class="note-chip px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Linked to Contact</button>
+              <button data-filter="Personal" onclick="setNoteFilter('Personal')" class="note-chip px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Personal</button>
+              <button data-filter="Follow-up" onclick="setNoteFilter('Follow-up')" class="note-chip px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Follow-up</button>
+            </div>
+          </div>
+
+          <!-- Notes Cards Container -->
+          <div id="notesListContainer" class="flex-1 overflow-y-auto phone-scroll p-3 space-y-2.5 bg-slate-50 dark:bg-slate-950 pb-20"></div>
+
+          <!-- Floating Action Button (New Note) -->
+          <button onclick="openNoteEditor()" class="absolute bottom-4 right-4 z-10 px-4 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-lg shadow-amber-500/30 flex items-center gap-1.5 transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            New Note
+          </button>
+        </section>
+
+        <!-- ==================== SIMULATE CALL PICKER MODAL ==================== -->
+        <div id="callPickerModal" class="hidden absolute inset-0 z-40 bg-slate-950/60 backdrop-blur-sm flex items-end justify-center p-3">
+          <div class="w-full rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-2xl animate-slide-up">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">Simulate Incoming Call</h3>
+              <button onclick="closeCallPicker()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-3">Choose a caller profile to preview the Truecaller-style overlay:</p>
+            <div class="space-y-2">
+              <button onclick="triggerIncomingCall('verified')" class="w-full p-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 border border-emerald-200/70 dark:border-emerald-500/25 flex items-center justify-between text-left transition">
+                <div>
+                  <div class="text-xs font-bold text-emerald-800 dark:text-emerald-300">Priya Sharma (Verified)</div>
+                  <div class="text-[11px] text-emerald-600/80 dark:text-emerald-400/80">+91 98201 44512 · Mumbai, Jio</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">0% Spam</span>
+              </button>
+              <button onclick="triggerIncomingCall('unknown')" class="w-full p-3 rounded-2xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 border border-amber-200/70 dark:border-amber-500/25 flex items-center justify-between text-left transition">
+                <div>
+                  <div class="text-xs font-bold text-amber-800 dark:text-amber-300">Unknown Number</div>
+                  <div class="text-[11px] text-amber-600/80 dark:text-amber-400/80">+91 99104 88321 · Delhi, Airtel</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300">34% Risk</span>
+              </button>
+              <button onclick="triggerIncomingCall('spam')" class="w-full p-3 rounded-2xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 border border-rose-200/70 dark:border-rose-500/25 flex items-center justify-between text-left transition">
+                <div>
+                  <div class="text-xs font-bold text-rose-800 dark:text-rose-300">Tech Support Scam (Spam)</div>
+                  <div class="text-[11px] text-rose-600/80 dark:text-rose-400/80">+91 80471 99012 · Bengaluru, VoIP</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-700 dark:text-rose-300">92% Spam</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== INCOMING CALLER ID OVERLAY ==================== -->
+        <div id="callerIdOverlay" class="hidden absolute inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex flex-col justify-between p-5 text-white animate-slide-up">
+          <div class="flex items-center justify-between text-xs text-slate-300 pt-2">
+            <span class="inline-flex items-center gap-1.5 font-semibold">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              svnp_uc Caller ID
+            </span>
+            <span id="overlayRiskPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider"></span>
+          </div>
+
+          <!-- Center Caller Info -->
+          <div class="flex flex-col items-center text-center my-auto">
+            <div id="overlayAvatar" class="relative w-20 h-20 rounded-full flex items-center justify-center text-2xl font-extrabold mb-4 pulse-ring"></div>
+            <h3 id="overlayName" class="text-xl font-extrabold tracking-tight"></h3>
+            <p id="overlayPhone" class="text-sm text-slate-300 mt-0.5 font-medium"></p>
+            <p id="overlayCarrier" class="text-xs text-slate-400 mt-0.5"></p>
+
+            <!-- Spam Score Meter Card -->
+            <div class="w-full mt-5 p-3.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm text-left">
+              <div class="flex items-center justify-between text-[11px] mb-1.5">
+                <span class="font-semibold text-slate-200">Spam Score</span>
+                <span id="overlaySpamPercent" class="font-extrabold"></span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-white/15 overflow-hidden">
+                <div id="overlaySpamBar" class="h-full rounded-full transition-all duration-500"></div>
+              </div>
+              <p id="overlayReports" class="text-[11px] text-slate-300 mt-2"></p>
+            </div>
+
+            <!-- Inline Quick Memo Box inside Call Overlay -->
+            <div id="overlayMemoBox" class="hidden w-full mt-3 p-3 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-left animate-fade-scale">
+              <label class="text-[10px] font-bold uppercase tracking-wide text-amber-300 block mb-1">Attach Quick Note</label>
+              <div class="flex items-center gap-1.5">
+                <input id="overlayMemoInput" type="text" placeholder="e.g. Asked about invoice #402..." class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900/80 text-xs text-white placeholder-slate-400 border border-white/10 focus:outline-none focus:border-amber-400" />
+                <button onclick="saveOverlayQuickNote()" class="px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs hover:bg-amber-400 transition">Save</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Overlay Action Buttons -->
+          <div class="space-y-2.5 pb-2">
+            <button onclick="toggleOverlayMemo()" class="w-full py-2.5 rounded-2xl bg-white/12 hover:bg-white/20 border border-white/15 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+              <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              Add Quick Note
+            </button>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="handleOverlayBlock()" class="py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg shadow-rose-900/40 transition active:scale-95">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+                Block & Report
+              </button>
+              <button onclick="handleOverlayAccept()" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-900/40 transition active:scale-95">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                Accept
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== NOTE EDITOR MODAL ==================== -->
+        <div id="noteEditorModal" class="hidden absolute inset-0 z-40 bg-slate-950/60 backdrop-blur-sm flex items-end justify-center p-3">
+          <form onsubmit="saveNoteFromModal(event)" class="w-full rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-2xl animate-slide-up space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 id="noteModalTitle" class="text-sm font-bold text-slate-900 dark:text-white">New Note</h3>
+              <button type="button" onclick="closeNoteEditor()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+            </div>
+            <input id="noteTitleInput" type="text" required placeholder="Note title..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+            <textarea id="noteBodyInput" rows="3" required placeholder="Write your memo details..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 resize-none"></textarea>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">Tag</label>
+                <select id="noteTagInput" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/40">
+                  <option value="Follow-up">Follow-up</option>
+                  <option value="Personal">Personal</option>
+                  <option value="Work">Work</option>
+                  <option value="Spam Log">Spam Log</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">Link Contact</label>
+                <select id="noteContactInput" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/40">
+                  <option value="">None</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button type="button" onclick="closeNoteEditor()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Cancel</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">Save Note</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- ==================== ADD BADGE MODAL ==================== -->
+        <div id="addBadgeModal" class="hidden absolute inset-0 z-40 bg-slate-950/60 backdrop-blur-sm flex items-end justify-center p-3">
+          <form onsubmit="handleAddBadge(event)" class="w-full rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-2xl animate-slide-up space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">+ Add Badge</h3>
+              <button type="button" onclick="closeAddBadgeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+            </div>
+            <div>
+              <label class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">Badge Name (e.g. 2028badge, 2029badge)</label>
+              <input id="newBadgeNameInput" type="text" required placeholder="2028badge" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+            </div>
+            <div>
+              <label class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">Badge Color</label>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="selectNewBadgeColor('bg-emerald-600')" data-color="bg-emerald-600" class="badge-color-opt w-7 h-7 rounded-full bg-emerald-600 ring-2 ring-offset-2 ring-emerald-500 dark:ring-offset-slate-900"></button>
+                <button type="button" onclick="selectNewBadgeColor('bg-sky-600')" data-color="bg-sky-600" class="badge-color-opt w-7 h-7 rounded-full bg-sky-600"></button>
+                <button type="button" onclick="selectNewBadgeColor('bg-indigo-600')" data-color="bg-indigo-600" class="badge-color-opt w-7 h-7 rounded-full bg-indigo-600"></button>
+                <button type="button" onclick="selectNewBadgeColor('bg-amber-600')" data-color="bg-amber-600" class="badge-color-opt w-7 h-7 rounded-full bg-amber-600"></button>
+                <button type="button" onclick="selectNewBadgeColor('bg-rose-600')" data-color="bg-rose-600" class="badge-color-opt w-7 h-7 rounded-full bg-rose-600"></button>
+                <button type="button" onclick="selectNewBadgeColor('bg-purple-600')" data-color="bg-purple-600" class="badge-color-opt w-7 h-7 rounded-full bg-purple-600"></button>
+              </div>
+            </div>
+            <div>
+              <label class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">Assign to Contact (optional)</label>
+              <select id="newBadgeAssignSelect" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"></select>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button type="button" onclick="closeAddBadgeModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Cancel</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">Create Badge</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- ==================== IN-APP TOAST NOTIFICATION ==================== -->
+        <div id="appToast" class="hidden pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-[60] px-3.5 py-2 rounded-full bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-950 text-[11px] font-semibold shadow-xl whitespace-nowrap animate-fade-scale"></div>
+
+      </div>
+
+      <!-- Bottom Navigation Bar (3 Tabs) -->
+      <nav class="relative z-20 flex items-center justify-around px-3 py-2 bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-800 shrink-0">
+        <button data-tab="chats" onclick="switchTab('chats')" class="nav-btn flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-2xl transition">
+          <div class="relative">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+            <span id="navUnreadDot" class="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-emerald-500"></span>
+          </div>
+          <span class="text-[10px] font-bold">Chats</span>
+        </button>
+
+        <button data-tab="calls" onclick="switchTab('calls')" class="nav-btn flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-2xl transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+          <span class="text-[10px] font-bold">Calls</span>
+        </button>
+
+        <button data-tab="notes" onclick="switchTab('notes')" class="nav-btn flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-2xl transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          <span class="text-[10px] font-bold">Notes</span>
+        </button>
+      </nav>
+
+      <!-- Android Gesture Bar -->
+      <div class="bg-white dark:bg-slate-900 pb-2 pt-0.5 flex justify-center shrink-0">
+        <div class="w-28 h-1 rounded-full bg-slate-300 dark:bg-slate-700"></div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // STATE & MOCK DATA (Indian names/numbers, infinite history generator)
+    // =========================================================================
+    const state = {
+      activeTab: 'chats',
+      activeChatId: null,
+      sendMode: '1:1',
+      activeBadgeFilter: 'All',
+      newBadgeColor: 'bg-emerald-600',
+      noteFilter: 'All',
+      editingNoteId: null,
+      activeCallOverlay: null,
+      isLoadingHistory: false,
+      isDark: false,
+      toastTimer: null,
+    };
+
+    const customBadges = [
+      { id: 'b-1966', label: '1966badge', color: 'bg-emerald-600' },
+      { id: 'b-1985', label: '1985badge', color: 'bg-indigo-600' },
+      { id: 'b-2000', label: '2000badge', color: 'bg-rose-600' },
+      { id: 'b-2015', label: '2015badge', color: 'bg-amber-600' },
+      { id: 'b-2027', label: '2027badge', color: 'bg-sky-600' },
+    ];
+
+    const contacts = [
+      {
+        id: 'priya',
+        name: '1966badge',
+        badge: '1966badge',
+        initials: '66',
+        color: 'bg-emerald-600',
+        phone: '+91 98201 44512',
+        carrier: 'Mumbai, IN · Jio 5G',
+        verified: true,
+        spamScore: 0,
+        reports: 0,
+        unread: 2,
+        lastSeen: '2:08 PM',
+        blocked: false,
+      },
+      {
+        id: 'rahul',
+        name: '1985badge',
+        badge: '1985badge',
+        initials: '85',
+        color: 'bg-indigo-600',
+        phone: '+91 98112 77340',
+        carrier: 'Pune, IN · Airtel',
+        verified: true,
+        spamScore: 2,
+        reports: 0,
+        unread: 0,
+        lastSeen: '1:41 PM',
+        blocked: false,
+      },
+      {
+        id: 'spam1',
+        name: '2000badge (Spam)',
+        badge: '2000badge',
+        initials: '00',
+        color: 'bg-rose-600',
+        phone: '+91 80471 99012',
+        carrier: 'Bengaluru, IN · VoIP',
+        verified: false,
+        spamScore: 92,
+        reports: 1248,
+        unread: 1,
+        lastSeen: '12:55 PM',
+        blocked: false,
+      },
+      {
+        id: 'mom',
+        name: '2015badge',
+        badge: '2015badge',
+        initials: '15',
+        color: 'bg-amber-600',
+        phone: '+91 98200 11209',
+        carrier: 'Thane, IN · Jio 5G',
+        verified: true,
+        spamScore: 0,
+        reports: 0,
+        unread: 0,
+        lastSeen: '11:20 AM',
+        blocked: false,
+      },
+      {
+        id: 'devteam',
+        name: '2027badge',
+        badge: '2027badge',
+        initials: '27',
+        color: 'bg-sky-600',
+        phone: 'Group · 6 members',
+        carrier: 'svnp_uc Encrypted Group',
+        verified: true,
+        spamScore: 0,
+        reports: 0,
+        unread: 5,
+        lastSeen: 'Yesterday',
+        blocked: false,
+      },
+    ];
+
+    const unknownCallerProfile = {
+      id: 'unknown1',
+      name: 'Unknown Number',
+      initials: '?',
+      color: 'bg-amber-500',
+      phone: '+91 99104 88321',
+      carrier: 'Delhi NCR, IN · Airtel',
+      verified: false,
+      spamScore: 34,
+      reports: 19,
+    };
+
+    const longSpecMessage =
+      `Hey! I drafted the full architectural plan for the svnp_uc v1 release so we don't miss anything before Monday's sprint review.\n\n` +
+      `1. Infinite Messaging Layer: On the Android client we will store messages in Room (SQLite) indexed by (conversation_id, created_at DESC). Instead of OFFSET queries that degrade at scale, every scroll-up request fires a cursor query (WHERE id < last_seen_id ORDER BY id DESC LIMIT 30). That way even a chat with 500,000 messages opens instantaneously.\n\n` +
+      `2. Long Message UX: We shouldn't enforce an artificial 160-char SMS cap. The backend uses PostgreSQL TEXT columns, and the UI automatically collapses messages over ~240 characters behind a clean "Read more" / "Show less" toggle so a giant spec never breaks scrolling.\n\n` +
+      `3. Caller ID & Spam Shield: On incoming ring, the CallScreeningService hits Redis for a sub-150ms lookup returning caller name, carrier region, spam percentage, and report count. Any number above 75% spam shows a red shield banner with one-tap Block & Report.\n\n` +
+      `4. Contact-Linked Notepad: Memos are offline-first and linked by contact_id so you can jump straight from a post-call note back into the chat thread. Let me know if you want to adjust anything in the Redis caching TTL!`;
+
+    // Seed initial ~20 messages per chat
+    const messagesByChat = {};
+    const olderMessageBank = [
+      'Did you get a chance to check the latest build?',
+      'Yes, scrolling feels super smooth now.',
+      'Sent the updated UI mockups to your email as well.',
+      'Awesome, let us sync up around 5 PM IST today.',
+      'Remember to add the contact note icon on the chat row.',
+      'We should test cursor pagination with 50k+ rows.',
+      'Just finished the Redis cache benchmark—avg lookup 42ms!',
+      'Nice! That easily beats our sub-200ms target.',
+      'Can you verify the dark mode contrast on the spam banner?',
+      'Checked it on Pixel 8, looks sharp and readable.',
+      'On my way, stuck near Dadar signal for 10 mins.',
+      'No rush, I grabbed coffee downstairs.',
+    ];
+
+    function initMessages() {
+      contacts.forEach((c) => {
+        const list = [];
+        const baseId = 1000;
+        for (let i = 19; i >= 0; i--) {
+          const isMe = i % 2 === 0;
+          let text = olderMessageBank[(i + c.name.length) % olderMessageBank.length];
+          if (c.id === 'spam1') {
+            const spamTexts = [
+              'URGENT: Your bank KYC expires today. Call back immediately.',
+              'Click here to claim ₹25,000 cashback before midnight!',
+              'Your parcel is held at Mumbai customs. Verify OTP now.',
+            ];
+            text = spamTexts[i % spamTexts.length];
+          }
+          list.push({
+            id: baseId + (20 - i),
+            sender: isMe && c.id !== 'spam1' ? 'me' : 'them',
+            text,
+            time: formatMockTime(i * 18),
+            expanded: false,
+          });
+        }
+        // Inject a long collapsible message in Priya's & Dev Team's chats
+        if (c.id === 'priya' || c.id === 'devteam') {
+          list.splice(list.length - 2, 0, {
+            id: 2050,
+            sender: 'them',
+            text: longSpecMessage,
+            time: '1:58 PM',
+            expanded: false,
+          });
+        }
+        messagesByChat[c.id] = list;
+      });
+    }
+
+    let notes = [
+      {
+        id: 'n1',
+        title: 'Sprint Review Follow-up',
+        body: 'Ask Priya to finalize the cursor pagination edge cases for offline reconnects and double-check the FCM wakeup latency.',
+        tag: 'Follow-up',
+        contactId: 'priya',
+        time: 'Today, 1:50 PM',
+      },
+      {
+        id: 'n2',
+        title: 'Invoice #402 Details',
+        body: 'Rahul confirmed the GST invoice amount is ₹48,500. Needs approval before Friday payout.',
+        tag: 'Follow-up',
+        contactId: 'rahul',
+        time: 'Today, 11:15 AM',
+      },
+      {
+        id: 'n3',
+        title: 'Reported Scam Script',
+        body: 'Caller claimed to be from bank KYC desk asking for OTP. Blocked and flagged across svnp_uc community.',
+        tag: 'Spam Log',
+        contactId: 'spam1',
+        time: 'Yesterday',
+      },
+      {
+        id: 'n4',
+        title: 'Grocery List',
+        body: 'Almonds, filter coffee powder, oats, fresh coriander, and green chillies on the way home.',
+        tag: 'Personal',
+        contactId: '',
+        time: 'Yesterday',
+      },
+    ];
+
+    let callLogs = [
+      { id: 'cl1', contactId: 'spam1', name: '2000badge (Spam)', phone: '+91 80471 99012', type: 'blocked', time: '12:55 PM', spamScore: 92 },
+      { id: 'cl2', contactId: 'priya', name: '1966badge', phone: '+91 98201 44512', type: 'incoming', time: '11:42 AM', spamScore: 0 },
+      { id: 'cl3', contactId: 'rahul', name: '1985badge', phone: '+91 98112 77340', type: 'outgoing', time: 'Yesterday', spamScore: 2 },
+      { id: 'cl4', contactId: 'mom', name: '2015badge', phone: '+91 98200 11209', type: 'missed', time: 'Yesterday', spamScore: 0 },
+    ];
+
+    // =========================================================================
+    // UTILITIES
+    // =========================================================================
+    function formatMockTime(minsAgo) {
+      const d = new Date(Date.now() - minsAgo * 60000);
+      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('appToast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2400);
+    }
+
+    function toggleAppTheme() {
+      state.isDark = !state.isDark;
+      const app = document.getElementById('phoneApp');
+      app.classList.toggle('dark', state.isDark);
+      document.getElementById('mobileThemeIcon').textContent = state.isDark ? '☀️' : '🌙';
+      document.getElementById('desktopThemeBtn').innerHTML = state.isDark
+        ? '<span>☀️</span> Toggle Phone Light Mode'
+        : '<span>🌙</span> Toggle Phone Dark Mode';
+    }
+
+    function getContact(id) {
+      return contacts.find((c) => c.id === id) || null;
+    }
+
+    function countNotesForContact(contactId) {
+      return notes.filter((n) => n.contactId === contactId).length;
+    }
+
+    // =========================================================================
+    // TAB NAVIGATION
+    // =========================================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['chats', 'calls', 'notes'].forEach((t) => {
+        const sec = document.getElementById(`tab-${t}`);
+        sec.classList.toggle('hidden', t !== tab);
+      });
+      if (tab !== 'chats') {
+        closeChatThread();
+      }
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const isActive = btn.dataset.tab === tab;
+        const activeColor =
+          tab === 'chats' ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/15'
+          : tab === 'calls' ? 'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-500/15'
+          : 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/15';
+        btn.className = `nav-btn flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-2xl transition ${
+          isActive ? activeColor : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+        }`;
+      });
+
+      if (tab === 'chats') renderChatList();
+      if (tab === 'calls') renderCallLogs();
+      if (tab === 'notes') renderNotesList();
+    }
+
+    // =========================================================================
+    // TAB 1: CHATS & INFINITE MESSAGING
+    // =========================================================================
+    function renderBadgeFilterBar() {
+      const bar = document.getElementById('badgeFilterBar');
+      if (!bar) return;
+      const allChip = `<button type="button" onclick="setBadgeFilter('All')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition ${
+        state.activeBadgeFilter === 'All'
+          ? 'bg-emerald-600 text-white'
+          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+      }">All</button>`;
+
+      const chips = customBadges.map((b) => {
+        const active = state.activeBadgeFilter === b.label;
+        return `<button type="button" onclick="setBadgeFilter('${escapeHtml(b.label)}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition ${
+          active
+            ? `${b.color} text-white`
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+        }">${escapeHtml(b.label)}</button>`;
+      }).join('');
+
+      const addBtn = `<button type="button" onclick="openAddBadgeModal()" class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 transition">+ Add Badge</button>`;
+      bar.innerHTML = allChip + chips + addBtn;
+    }
+
+    function setBadgeFilter(label) {
+      state.activeBadgeFilter = label;
+      renderBadgeFilterBar();
+      renderChatList();
+    }
+
+    function openAddBadgeModal() {
+      document.getElementById('newBadgeNameInput').value = '';
+      const sel = document.getElementById('newBadgeAssignSelect');
+      sel.innerHTML = `<option value="new">Create as new chat contact</option>` + contacts.map((c) =>
+        `<option value="${c.id}">Rename ${escapeHtml(c.name)}</option>`
+      ).join('');
+      selectNewBadgeColor(state.newBadgeColor);
+      document.getElementById('addBadgeModal').classList.remove('hidden');
+    }
+
+    function closeAddBadgeModal() {
+      document.getElementById('addBadgeModal').classList.add('hidden');
+    }
+
+    function selectNewBadgeColor(colorClass) {
+      state.newBadgeColor = colorClass;
+      document.querySelectorAll('.badge-color-opt').forEach((btn) => {
+        const selected = btn.dataset.color === colorClass;
+        btn.className = `badge-color-opt w-7 h-7 rounded-full ${btn.dataset.color} ${
+          selected ? 'ring-2 ring-offset-2 ring-emerald-500 dark:ring-offset-slate-900' : ''
+        }`;
+      });
+    }
+
+    function handleAddBadge(e) {
+      e.preventDefault();
+      const label = document.getElementById('newBadgeNameInput').value.trim();
+      const assignTo = document.getElementById('newBadgeAssignSelect').value;
+      if (!label) return;
+
+      if (!customBadges.some((b) => b.label.toLowerCase() === label.toLowerCase())) {
+        customBadges.push({ id: 'b-' + Date.now(), label, color: state.newBadgeColor });
+      }
+
+      if (assignTo === 'new') {
+        const newId = 'c-' + Date.now();
+        const initials = label.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'BG';
+        contacts.unshift({
+          id: newId,
+          name: label,
+          badge: label,
+          initials,
+          color: state.newBadgeColor,
+          phone: 'Badge Group · svnp_uc',
+          carrier: 'svnp_uc Encrypted Group',
+          verified: true,
+          spamScore: 0,
+          reports: 0,
+          unread: 0,
+          lastSeen: 'Just now',
+          blocked: false,
+        });
+        messagesByChat[newId] = [
+          {
+            id: Date.now(),
+            sender: 'them',
+            text: `Welcome to ${label}! Messages here are infinite and support 1:1 or 1:all broadcasts.`,
+            time: formatMockTime(0),
+            expanded: false,
+          },
+        ];
+      } else {
+        const target = getContact(assignTo);
+        if (target) {
+          target.name = label;
+          target.badge = label;
+          target.color = state.newBadgeColor;
+        }
+      }
+
+      closeAddBadgeModal();
+      state.activeBadgeFilter = 'All';
+      renderBadgeFilterBar();
+      renderChatList();
+      renderNotesList();
+      showToast(`Badge "${label}" added!`);
+    }
+
+    function renderChatList() {
+      const q = (document.getElementById('chatSearchInput')?.value || '').trim().toLowerCase();
+      const container = document.getElementById('chatListContainer');
+      const totalUnread = contacts.reduce((acc, c) => acc + c.unread, 0);
+      document.getElementById('navUnreadDot').classList.toggle('hidden', totalUnread === 0);
+
+      const filtered = contacts.filter((c) => {
+        if (state.activeBadgeFilter !== 'All' && c.badge !== state.activeBadgeFilter) return false;
+        if (!q) return true;
+        return c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q) || (c.badge && c.badge.toLowerCase().includes(q));
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">No badges match "${escapeHtml(q || state.activeBadgeFilter)}"</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((c) => {
+        const list = messagesByChat[c.id] || [];
+        const lastMsg = list[list.length - 1];
+        const preview = lastMsg ? lastMsg.text.replace(/\n+/g, ' ') : '';
+        const noteCount = countNotesForContact(c.id);
+        const isSpam = c.spamScore >= 70;
+
+        return `
+          <button onclick="openChatThread('${c.id}')" class="w-full px-4 py-3 flex items-center gap-3 hover:bg-slate-50 dark:hover:bg-slate-900/80 text-left transition active:scale-[0.99]">
+            <div class="relative w-11 h-11 rounded-full ${c.color} flex items-center justify-center text-white font-bold text-sm shrink-0">
+              ${escapeHtml(c.initials)}
+              ${isSpam ? `<span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-rose-600 ring-2 ring-white dark:ring-slate-950 flex items-center justify-center text-[9px] font-black">!</span>` : ''}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-sm font-bold text-slate-900 dark:text-white truncate">${escapeHtml(c.name)}</span>
+                  ${c.verified ? `<svg class="w-3.5 h-3.5 text-emerald-500 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>` : ''}
+                  ${isSpam ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 shrink-0">SPAM</span>` : ''}
+                  ${noteCount > 0 ? `<span title="${noteCount} linked note(s)" class="text-amber-500 text-xs shrink-0">📝</span>` : ''}
+                </div>
+                <span class="text-[10px] ${c.unread > 0 ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-400'} shrink-0">${lastMsg ? lastMsg.time : c.lastSeen}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 mt-0.5">
+                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(preview)}</p>
+                ${c.unread > 0 ? `<span class="px-1.5 min-w-[18px] h-[18px] rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0">${c.unread}</span>` : ''}
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openChatThread(contactId) {
+      const contact = getContact(contactId);
+      if (!contact) return;
+      state.activeChatId = contactId;
+      contact.unread = 0;
+
+      document.getElementById('threadName').textContent = contact.name;
+      document.getElementById('threadPhone').textContent = contact.phone;
+      const avatarEl = document.getElementById('threadAvatar');
+      avatarEl.className = `w-9 h-9 rounded-full ${contact.color} flex items-center justify-center text-white font-bold text-xs shrink-0`;
+      avatarEl.textContent = contact.initials;
+
+      const badgeEl = document.getElementById('threadBadge');
+      if (contact.spamScore >= 70) {
+        badgeEl.innerHTML = `<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[9px] font-bold">SPAM RISK</span>`;
+      } else if (contact.verified) {
+        badgeEl.innerHTML = `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold">VERIFIED</span>`;
+      } else {
+        badgeEl.innerHTML = '';
+      }
+
+      document.getElementById('threadNoteDot').classList.toggle('hidden', countNotesForContact(contact.id) === 0);
+      document.getElementById('threadSpamBanner').classList.toggle('hidden', !(contact.spamScore >= 70 && !contact.blocked));
+
+      document.getElementById('chatThreadView').classList.remove('hidden');
+      renderMessages(true);
+      renderChatList();
+    }
+
+    function closeChatThread() {
+      document.getElementById('chatThreadView').classList.add('hidden');
+      state.activeChatId = null;
+    }
+
+    function renderMessages(scrollToBottom = false) {
+      const listEl = document.getElementById('messagesList');
+      const scrollArea = document.getElementById('messagesScrollArea');
+      const msgs = messagesByChat[state.activeChatId] || [];
+
+      document.getElementById('historyCounterPill').textContent =
+        `${msgs.length} messages loaded · Scroll up for older history ↑`;
+
+      listEl.innerHTML = msgs.map((m) => {
+        const isMe = m.sender === 'me';
+        const isLong = m.text.length > 260;
+        const displayedText = isLong && !m.expanded
+          ? m.text.slice(0, 240).trimEnd() + '…'
+          : m.text;
+
+        return `
+          <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[84%] px-3 py-2 rounded-2xl shadow-sm text-xs leading-relaxed ${
+              isMe
+                ? 'bg-emerald-600 text-white rounded-br-sm'
+                : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200/70 dark:border-slate-700/70 rounded-bl-sm'
+            }">
+              ${m.broadcast ? `<div class="mb-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/15 text-[9px] font-bold uppercase tracking-wide">📢 1:all</div>` : ''}
+              <p class="whitespace-pre-line break-words">${escapeHtml(displayedText)}</p>
+              ${isLong ? `
+                <button onclick="toggleExpandMessage(${m.id})" class="mt-1.5 text-[11px] font-bold underline underline-offset-2 ${isMe ? 'text-emerald-100' : 'text-emerald-600 dark:text-emerald-400'}">
+                  ${m.expanded ? 'Show less' : 'Read more'}
+                </button>
+              ` : ''}
+              <div class="mt-1 flex items-center justify-end gap-1 text-[9px] ${isMe ? 'text-emerald-100/80' : 'text-slate-400'}">
+                <span>${m.time}</span>
+                ${isMe ? `<span class="font-bold tracking-tighter">✓✓</span>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (scrollToBottom) {
+        scrollArea.scrollTop = scrollArea.scrollHeight;
+      }
+    }
+
+    function setSendMode(mode) {
+      state.sendMode = mode;
+      const btn1 = document.getElementById('sendMode1to1');
+      const btnAll = document.getElementById('sendMode1toAll');
+      const banner = document.getElementById('broadcastModeBanner');
+      const input = document.getElementById('messageInput');
+
+      if (mode === '1:all') {
+        btn1.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+        btnAll.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold transition bg-amber-500 text-white shadow-sm';
+        banner.classList.remove('hidden');
+        input.placeholder = 'Broadcast message to all contacts...';
+      } else {
+        btn1.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold transition bg-emerald-600 text-white shadow-sm';
+        btnAll.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+        banner.classList.add('hidden');
+        input.placeholder = 'Message (no length limit)...';
+      }
+    }
+
+    function toggleExpandMessage(msgId) {
+      const msgs = messagesByChat[state.activeChatId] || [];
+      const target = msgs.find((m) => m.id === msgId);
+      if (target) {
+        target.expanded = !target.expanded;
+        renderMessages(false);
+      }
+    }
+
+    function handleSendMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('messageInput');
+      const text = input.value.trim();
+      if (!text || !state.activeChatId) return;
+
+      const now = formatMockTime(0);
+      if (state.sendMode === '1:all') {
+        const msgId = Date.now();
+        contacts.forEach((c, idx) => {
+          messagesByChat[c.id].push({
+            id: msgId + idx,
+            sender: 'me',
+            text,
+            time: now,
+            expanded: false,
+            broadcast: true,
+          });
+        });
+        showToast(`Broadcast sent to all ${contacts.length} contacts`);
+      } else {
+        const msgs = messagesByChat[state.activeChatId];
+        msgs.push({
+          id: Date.now(),
+          sender: 'me',
+          text,
+          time: now,
+          expanded: false,
+          broadcast: false,
+        });
+      }
+      input.value = '';
+      renderMessages(true);
+      renderChatList();
+    }
+
+    // Infinite Scroll Cursor Pagination Listener
+    document.getElementById('messagesScrollArea').addEventListener('scroll', function () {
+      if (this.scrollTop < 28 && !state.isLoadingHistory && state.activeChatId) {
+        loadOlderMessagesBatch(this);
+      }
+    });
+
+    function loadOlderMessagesBatch(scrollArea) {
+      state.isLoadingHistory = true;
+      const loader = document.getElementById('paginationLoader');
+      loader.classList.remove('hidden');
+
+      const prevScrollHeight = scrollArea.scrollHeight;
+
+      setTimeout(() => {
+        const msgs = messagesByChat[state.activeChatId] || [];
+        const oldestId = msgs.length ? msgs[0].id : 1000;
+        const batch = [];
+        for (let i = 15; i >= 1; i--) {
+          batch.push({
+            id: oldestId - i,
+            sender: i % 2 === 0 ? 'me' : 'them',
+            text: `[Archived #${oldestId - i}] ${olderMessageBank[i % olderMessageBank.length]}`,
+            time: `${(i % 11) + 1}:${String((i * 7) % 60).padStart(2, '0')} AM`,
+            expanded: false,
+          });
+        }
+        messagesByChat[state.activeChatId] = [...batch, ...msgs];
+        loader.classList.add('hidden');
+        renderMessages(false);
+
+        // Preserve user's scroll position seamlessly
+        scrollArea.scrollTop = scrollArea.scrollHeight - prevScrollHeight;
+        state.isLoadingHistory = false;
+      }, 650);
+    }
+
+    function simulateCallForActiveChat() {
+      const c = getContact(state.activeChatId);
+      if (!c) return;
+      showCallerIdOverlay(c);
+    }
+
+    function blockActiveChat() {
+      const c = getContact(state.activeChatId);
+      if (!c) return;
+      c.blocked = true;
+      document.getElementById('threadSpamBanner').classList.add('hidden');
+      callLogs.unshift({
+        id: 'cl' + Date.now(),
+        contactId: c.id,
+        name: c.name,
+        phone: c.phone,
+        type: 'blocked',
+        time: 'Just now',
+        spamScore: c.spamScore,
+      });
+      showToast(`${c.name} blocked & reported`);
+    }
+
+    function openContactNotesFromChat() {
+      const cid = state.activeChatId;
+      switchTab('notes');
+      setNoteFilter('Linked');
+      openNoteEditor(null, cid);
+    }
+
+    // =========================================================================
+    // TAB 2: CALLS & CALLER ID OVERLAY
+    // =========================================================================
+    function renderCallLogs() {
+      const container = document.getElementById('callLogContainer');
+      const blockedCount = callLogs.filter((l) => l.type === 'blocked').length;
+      document.getElementById('blockedCountLabel').textContent = `${blockedCount} spam blocked`;
+
+      container.innerHTML = callLogs.map((log) => {
+        const isBlocked = log.type === 'blocked' || log.spamScore >= 70;
+        const iconColor = log.type === 'blocked' ? 'text-rose-500'
+          : log.type === 'missed' ? 'text-amber-500'
+          : 'text-emerald-500';
+        const typeLabel = log.type === 'blocked' ? 'Blocked Spam'
+          : log.type === 'missed' ? 'Missed'
+          : log.type === 'outgoing' ? 'Outgoing'
+          : 'Incoming';
+
+        return `
+          <div class="px-4 py-3 flex items-center justify-between gap-2 bg-white dark:bg-slate-950 hover:bg-slate-50 dark:hover:bg-slate-900/70 transition">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm font-bold truncate ${isBlocked ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}">${escapeHtml(log.name)}</span>
+                ${log.spamScore >= 70 ? `<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[9px] font-bold">${log.spamScore}% SPAM</span>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                <span class="font-semibold ${iconColor}">${typeLabel}</span>
+                <span>·</span>
+                <span>${escapeHtml(log.time)}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1">
+              ${log.contactId ? `
+                <button onclick="switchTab('chats'); openChatThread('${log.contactId}')" title="Chat" class="p-2 rounded-xl bg-slate-100 hover:bg-emerald-100 dark:bg-slate-800 dark:hover:bg-emerald-500/20 text-slate-600 dark:text-slate-300 hover:text-emerald-600 transition">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+                </button>
+              ` : ''}
+              <button onclick="openNoteEditor(null, '${log.contactId || ''}')" title="Add Note" class="p-2 rounded-xl bg-slate-100 hover:bg-amber-100 dark:bg-slate-800 dark:hover:bg-amber-500/20 text-slate-600 dark:text-slate-300 hover:text-amber-600 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCallLookup() {
+      const q = document.getElementById('lookupSearchInput').value.trim().toLowerCase();
+      const box = document.getElementById('lookupResultBox');
+      if (!q) {
+        box.classList.add('hidden');
+        return;
+      }
+      const directory = [...contacts, unknownCallerProfile];
+      const match = directory.find(
+        (c) => c.name.toLowerCase().includes(q) || c.phone.replace(/\s+/g, '').includes(q.replace(/\s+/g, ''))
+      );
+      box.classList.remove('hidden');
+      if (!match) {
+        box.innerHTML = `<p class="text-xs text-slate-500 dark:text-slate-400">No record found for "<b>${escapeHtml(q)}</b>" in local directory.</p>`;
+        return;
+      }
+      const isSpam = match.spamScore >= 70;
+      box.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold ${isSpam ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}">${escapeHtml(match.name)}</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(match.phone)} · ${escapeHtml(match.carrier)}</div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isSpam ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300' : 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'}">${match.spamScore}% Spam</span>
+        </div>
+      `;
+    }
+
+    function openCallPicker() {
+      document.getElementById('callPickerModal').classList.remove('hidden');
+    }
+    function closeCallPicker() {
+      document.getElementById('callPickerModal').classList.add('hidden');
+    }
+
+    function triggerIncomingCall(type) {
+      closeCallPicker();
+      if (type === 'verified') showCallerIdOverlay(getContact('priya'));
+      else if (type === 'spam') showCallerIdOverlay(getContact('spam1'));
+      else showCallerIdOverlay(unknownCallerProfile);
+    }
+
+    function showCallerIdOverlay(profile) {
+      state.activeCallOverlay = profile;
+      const isSpam = profile.spamScore >= 70;
+      const isMed = profile.spamScore >= 25 && profile.spamScore < 70;
+
+      const avatar = document.getElementById('overlayAvatar');
+      avatar.textContent = profile.initials;
+      avatar.className = `relative w-20 h-20 rounded-full flex items-center justify-center text-2xl font-extrabold mb-4 pulse-ring ${
+        isSpam ? 'bg-rose-600 text-rose-100' : isMed ? 'bg-amber-500 text-amber-100' : 'bg-emerald-600 text-emerald-100'
+      }`;
+
+      document.getElementById('overlayName').textContent = profile.name;
+      document.getElementById('overlayPhone').textContent = profile.phone;
+      document.getElementById('overlayCarrier').textContent = profile.carrier;
+
+      const riskPill = document.getElementById('overlayRiskPill');
+      riskPill.textContent = isSpam ? 'High Spam Risk' : isMed ? 'Caution' : 'Verified';
+      riskPill.className = `px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+        isSpam ? 'bg-rose-500/30 text-rose-200' : isMed ? 'bg-amber-500/30 text-amber-200' : 'bg-emerald-500/30 text-emerald-200'
+      }`;
+
+      document.getElementById('overlaySpamPercent').textContent = `${profile.spamScore}% Spam`;
+      const bar = document.getElementById('overlaySpamBar');
+      bar.style.width = `${Math.max(4, profile.spamScore)}%`;
+      bar.className = `h-full rounded-full transition-all duration-500 ${
+        isSpam ? 'bg-rose-500' : isMed ? 'bg-amber-400' : 'bg-emerald-400'
+      }`;
+
+      document.getElementById('overlayReports').textContent = profile.reports > 0
+        ? `${profile.reports.toLocaleString()} community spam reports in the last 30 days.`
+        : 'Zero spam reports. Verified trusted contact.';
+
+      document.getElementById('overlayMemoBox').classList.add('hidden');
+      document.getElementById('overlayMemoInput').value = '';
+      document.getElementById('callerIdOverlay').classList.remove('hidden');
+    }
+
+    function toggleOverlayMemo() {
+      const box = document.getElementById('overlayMemoBox');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        document.getElementById('overlayMemoInput').focus();
+      }
+    }
+
+    function saveOverlayQuickNote() {
+      const text = document.getElementById('overlayMemoInput').value.trim();
+      if (!text || !state.activeCallOverlay) return;
+      notes.unshift({
+        id: 'n' + Date.now(),
+        title: `Call Memo: ${state.activeCallOverlay.name}`,
+        body: text,
+        tag: state.activeCallOverlay.spamScore >= 70 ? 'Spam Log' : 'Follow-up',
+        contactId: getContact(state.activeCallOverlay.id) ? state.activeCallOverlay.id : '',
+        time: 'Just now',
+      });
+      document.getElementById('overlayMemoBox').classList.add('hidden');
+      showToast('Quick note saved to Notepad');
+      renderNotesList();
+    }
+
+    function handleOverlayBlock() {
+      const p = state.activeCallOverlay;
+      if (p) {
+        callLogs.unshift({
+          id: 'cl' + Date.now(),
+          contactId: getContact(p.id) ? p.id : '',
+          name: p.name,
+          phone: p.phone,
+          type: 'blocked',
+          time: 'Just now',
+          spamScore: Math.max(p.spamScore, 85),
+        });
+        showToast(`${p.name} blocked & reported`);
+        renderCallLogs();
+      }
+      document.getElementById('callerIdOverlay').classList.add('hidden');
+    }
+
+    function handleOverlayAccept() {
+      const p = state.activeCallOverlay;
+      if (p) {
+        callLogs.unshift({
+          id: 'cl' + Date.now(),
+          contactId: getContact(p.id) ? p.id : '',
+          name: p.name,
+          phone: p.phone,
+          type: 'incoming',
+          time: 'Just now',
+          spamScore: p.spamScore,
+        });
+        showToast(`Call connected with ${p.name}`);
+        renderCallLogs();
+      }
+      document.getElementById('callerIdOverlay').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // TAB 3: NOTES (CONTACT-LINKED NOTEPAD)
+    // =========================================================================
+    function setNoteFilter(filter) {
+      state.noteFilter = filter;
+      document.querySelectorAll('.note-chip').forEach((chip) => {
+        const active = chip.dataset.filter === filter;
+        chip.className = `note-chip px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition ${
+          active
+            ? 'bg-amber-500 text-white'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+        }`;
+      });
+      renderNotesList();
+    }
+
+    function renderNotesList() {
+      const q = (document.getElementById('noteSearchInput')?.value || '').trim().toLowerCase();
+      const container = document.getElementById('notesListContainer');
+
+      const filtered = notes.filter((n) => {
+        if (state.noteFilter === 'Linked' && !n.contactId) return false;
+        if (state.noteFilter === 'Personal' && n.tag !== 'Personal') return false;
+        if (state.noteFilter === 'Follow-up' && n.tag !== 'Follow-up') return false;
+        if (!q) return true;
+        const contact = getContact(n.contactId);
+        return (
+          n.title.toLowerCase().includes(q) ||
+          n.body.toLowerCase().includes(q) ||
+          (contact && contact.name.toLowerCase().includes(q))
+        );
+      });
+
+      document.getElementById('notesCountBadge').textContent = `${filtered.length} ${filtered.length === 1 ? 'note' : 'notes'}`;
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">No notes found. Tap <b>+ New Note</b> to add one.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((n) => {
+        const contact = getContact(n.contactId);
+        return `
+          <article class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:border-amber-300 dark:hover:border-amber-500/40 transition">
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white leading-snug">${escapeHtml(n.title)}</h3>
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="openNoteEditor('${n.id}')" title="Edit" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-500 transition">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 11l6-6 3 3-6 6H9v-3z"/></svg>
+                </button>
+                <button onclick="deleteNote('${n.id}')" title="Delete" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 hover:text-rose-500 transition">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </div>
+            </div>
+            <p class="mt-1.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">${escapeHtml(n.body)}</p>
+            <div class="mt-3 flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300">${escapeHtml(n.tag)}</span>
+                ${contact ? `
+                  <button onclick="switchTab('chats'); openChatThread('${contact.id}')" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 transition inline-flex items-center gap-1">
+                    👤 ${escapeHtml(contact.name)} →
+                  </button>
+                ` : ''}
+              </div>
+              <span class="text-[10px] text-slate-400">${escapeHtml(n.time)}</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function populateContactDropdown(selectedId = '') {
+      const sel = document.getElementById('noteContactInput');
+      sel.innerHTML = `<option value="">None</option>` + contacts.map((c) =>
+        `<option value="${c.id}" ${c.id === selectedId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
+      ).join('');
+    }
+
+    function openNoteEditor(noteId = null, presetContactId = '') {
+      state.editingNoteId = noteId;
+      const modal = document.getElementById('noteEditorModal');
+      if (noteId) {
+        const n = notes.find((item) => item.id === noteId);
+        if (!n) return;
+        document.getElementById('noteModalTitle').textContent = 'Edit Note';
+        document.getElementById('noteTitleInput').value = n.title;
+        document.getElementById('noteBodyInput').value = n.body;
+        document.getElementById('noteTagInput').value = n.tag;
+        populateContactDropdown(n.contactId);
+      } else {
+        document.getElementById('noteModalTitle').textContent = 'New Note';
+        document.getElementById('noteTitleInput').value = '';
+        document.getElementById('noteBodyInput').value = '';
+        document.getElementById('noteTagInput').value = presetContactId ? 'Follow-up' : 'Personal';
+        populateContactDropdown(presetContactId);
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeNoteEditor() {
+      document.getElementById('noteEditorModal').classList.add('hidden');
+      state.editingNoteId = null;
+    }
+
+    function saveNoteFromModal(e) {
+      e.preventDefault();
+      const title = document.getElementById('noteTitleInput').value.trim();
+      const body = document.getElementById('noteBodyInput').value.trim();
+      const tag = document.getElementById('noteTagInput').value;
+      const contactId = document.getElementById('noteContactInput').value;
+      if (!title || !body) return;
+
+      if (state.editingNoteId) {
+        const target = notes.find((n) => n.id === state.editingNoteId);
+        if (target) {
+          target.title = title;
+          target.body = body;
+          target.tag = tag;
+          target.contactId = contactId;
+          target.time = 'Edited just now';
+        }
+        showToast('Note updated');
+      } else {
+        notes.unshift({
+          id: 'n' + Date.now(),
+          title,
+          body,
+          tag,
+          contactId,
+          time: 'Just now',
+        });
+        showToast('Note created');
+      }
+      closeNoteEditor();
+      renderNotesList();
+      renderChatList();
+    }
+
+    function deleteNote(noteId) {
+      notes = notes.filter((n) => n.id !== noteId);
+      showToast('Note deleted');
+      renderNotesList();
+      renderChatList();
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    function updateStatusClock() {
+      const now = new Date();
+      document.getElementById('statusTime').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+    }
+
+    window.onload = function () {
+      initMessages();
+      updateStatusClock();
+      setInterval(updateStatusClock, 30000);
+      renderBadgeFilterBar();
+      switchTab('chats');
+      renderCallLogs();
+      renderNotesList();
+    };
+  </script>
+</body>
+</html>
